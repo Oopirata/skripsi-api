@@ -1,0 +1,17 @@
+version: '3.8'
+
+services:
+  app:
+    image: backend-persuratan-image
+    build:
+      context: .
+      dockerfile: Dockerfile
+    environment:
+      - PORT=8080
+      - GOOGLE_APPLICATION_CREDENTIALS=/app/tugas-akhir-attaf-fb2e0247e1eb.json
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    ports:
+      - "8080:8080"
+    volumes:
+      - .:/app

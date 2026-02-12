@@ -1,0 +1,399 @@
+generator client {
+  provider        = "prisma-client-js"
+  previewFeatures = ["relationJoins"]
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  uuid        String        @id
+  name        String
+  email       String        @unique
+  password    String
+  createdAt   DateTime?     @default(now())
+  updatedAt   DateTime?     @updatedAt
+  deletedAt   DateTime?
+  HakAkses    HakAkses[]
+  Mahasiswa   Mahasiswa?
+  Pegawai     Pegawai?
+  progresses_as_target      Progress[]     @relation("Progress_uuidTujuan_user")
+  progresses_as_override_by Progress[]     @relation("Progress_override_by_user")
+  TandaTangan TandaTangan[]
+}
+
+model HakAkses {
+  id        Int       @id @default(autoincrement())
+  uuid      String
+  role      Int
+  createdAt DateTime? @default(now())
+  updatedAt DateTime? @updatedAt
+  deletedAt DateTime?
+  roleRef   Role      @relation(fields: [role], references: [id])
+  userRef   User      @relation(fields: [uuid], references: [uuid])
+}
+
+model Role {
+  id         Int        @id @default(autoincrement())
+  nama       String
+  createdAt  DateTime?  @default(now())
+  updatedAt  DateTime?  @updatedAt
+  deletedAt  DateTime?
+  HakAkses   HakAkses[]
+  progresses Progress[]
+}
+
+model Mahasiswa {
+  nim               String?
+  uuid              String             @id @unique
+  createdAt         DateTime?          @default(now())
+  updatedAt         DateTime?          @updatedAt
+  deletedAt         DateTime?
+  id_departemen     Int?
+  id_prodi          Int?
+  jenjang           String?
+  tahunMasuk        String?
+  no_hp             String?
+  alamat            String?
+  tempat_lahir      String?
+  tanggal_lahir     DateTime?
+  user              User               @relation(fields: [uuid], references: [uuid])
+  PembimbingMapping PembimbingMapping?
+  SuratMahasiswa    SuratMahasiswa[]
+  departemen        Departemen?    @relation(fields: [id_departemen], references: [id_departemen])
+  prodi             ProgramStudi?  @relation(fields: [id_prodi], references: [id_prodi])
+}
+
+model Pegawai {
+  nip           String        @id
+  uuid          String        @unique
+  createdAt     DateTime?     @default(now())
+  updatedAt     DateTime?     @updatedAt
+  deletedAt     DateTime?
+  jabatan       String
+  id_departemen Int?
+  id_prodi      Int?
+  no_hp         String?
+  user          User          @relation(fields: [uuid], references: [uuid])
+  departemen    Departemen?    @relation(fields: [id_departemen], references: [id_departemen])
+  prodi         ProgramStudi?  @relation(fields: [id_prodi], references: [id_prodi])
+  SuratKeluar   SuratKeluar[]
+}
+
+model TandaTangan {
+  id            Int       @id @default(autoincrement())
+  uuid_user     String
+  jabatan       String
+  signature_url String    // Path ke file signature image
+  is_active     Boolean   @default(true)
+  createdAt     DateTime? @default(now())
+  updatedAt     DateTime? @updatedAt
+  deletedAt     DateTime?
+
+  user          User        @relation(fields: [uuid_user], references: [uuid])
+  progresses    Progress[]  // Progress yang menggunakan signature ini
+  
+  @@unique([uuid_user, jabatan])
+}
+
+model Komentar {
+  id              Int             @id @default(autoincrement())
+  id_surat        Int?
+  komentator      String
+  komentar        String
+  tanggal         DateTime
+  createdAt       DateTime?       @default(now())
+  updatedAt       DateTime?       @updatedAt
+  deletedAt       DateTime?
+  id_surat_keluar Int?
+  surat           SuratMahasiswa? @relation(fields: [id_surat], references: [id])
+  suratKeluarRef  SuratKeluar?    @relation(fields: [id_surat_keluar], references: [id])
+}
+
+model Progress {
+  id              Int             @id @default(autoincrement())
+  id_surat        Int?
+  roleId          Int
+  status          Status
+  tanggal         DateTime
+  createdAt       DateTime?       @default(now())
+  updatedAt       DateTime?       @updatedAt
+  deletedAt       DateTime?
+  id_surat_keluar Int?
+  keterangan      String?
+  uuidTujuan      String?
+  signature_id    Int?
+  surat           SuratMahasiswa? @relation(fields: [id_surat], references: [id])
+  suratKeluarRef  SuratKeluar?    @relation(fields: [id_surat_keluar], references: [id])
+  role            Role            @relation(fields: [roleId], references: [id])
+  userRef         User?           @relation("Progress_uuidTujuan_user", fields: [uuidTujuan], references: [uuid])
+  signature       TandaTangan?    @relation(fields: [signature_id], references: [id])
+
+  // Override audit fields (optional, minimal)
+  is_override       Boolean?       @default(false)
+  override_reason   String?
+  original_role     Int?
+  override_by_uuid  String?
+  override_at       DateTime?
+  override_by_user  User?          @relation("Progress_override_by_user", fields: [override_by_uuid], references: [uuid])
+}
+
+model SuratMahasiswa {
+  id                Int              @id @default(autoincrement())
+  nim_mahasiswa     String
+  tanggal_pengajuan DateTime
+  tipe_suratId      String
+  status            Status
+  keterangan_surat  String
+  information       String
+  surat_generateId  Int?
+  createdAt         DateTime?        @default(now())
+  updatedAt         DateTime?        @updatedAt
+  deletedAt         DateTime?
+  uuid_mahasiswa    String
+  state_surat       String?          @db.VarChar
+  Disposisi         Disposisi[]
+  komentars         Komentar[]
+  lampirans         Lampiran[]
+  progresses        Progress[]
+  SuratKeluar       SuratKeluar[]
+  generated_surat   SuratMahasiswa?  @relation("SuratMahasiswaToSuratMahasiswa", fields: [surat_generateId], references: [id])
+  surat_mahasiswa   SuratMahasiswa[] @relation("SuratMahasiswaToSuratMahasiswa")
+  tipe_surat        MasterSurat      @relation(fields: [tipe_suratId], references: [id])
+  mahasiswa         Mahasiswa        @relation(fields: [uuid_mahasiswa], references: [uuid])
+}
+
+
+
+
+model Lampiran {
+  id              Int             @id @default(autoincrement())
+  id_surat        Int?
+  link_lampiran   String 
+  label           String? // could be master in the future
+  createdAt       DateTime?       @default(now())
+  updatedAt       DateTime?       @updatedAt
+  deletedAt       DateTime?
+  id_surat_keluar Int?
+  surat           SuratMahasiswa? @relation(fields: [id_surat], references: [id])
+  suratKeluarRef  SuratKeluar?    @relation(fields: [id_surat_keluar], references: [id])
+}
+
+model MasterSurat {
+  id          String           @id
+  nama_surat  String
+  schema      String
+  createdAt   DateTime?        @default(now())
+  updatedAt   DateTime?        @updatedAt
+  deletedAt   DateTime?
+  suratKeluar SuratKeluar[]
+  surats      SuratMahasiswa[]
+}
+
+model Log {
+  id        Int       @id @default(autoincrement())
+  id_surat  Int
+  user      Int
+  role      String
+  activity  String
+  createdAt DateTime? @default(now())
+  updatedAt DateTime? @updatedAt
+  deletedAt DateTime?
+}
+
+model Disposisi {
+  id            Int             @id @default(autoincrement())
+  nip_petugas   String
+  createdAt     DateTime?       @default(now())
+  updatedAt     DateTime?
+  deletedAt     DateTime?
+  keterangan    String?
+  id_surat      Int?
+  suratKeluarId Int?
+  status        Status?
+  surat         SuratMahasiswa? @relation(fields: [id_surat], references: [id])
+  SuratKeluar   SuratKeluar?    @relation(fields: [suratKeluarId], references: [id])
+}
+
+model Departemen {
+  id_departemen   Int             @id @default(autoincrement())
+  nama_departemen String
+  kode_departemen String          @unique
+  createdAt         DateTime?          @default(now())
+  updatedAt         DateTime?          @updatedAt
+  deletedAt         DateTime?
+
+  // Relasi ke ProgramStudi (One Departemen → Many Prodi)
+  programStudi    ProgramStudi[]
+  // Relasi ke ProgramStudi (One Departemen → Many Pegawai)
+  pegawai         Pegawai[]
+  mahasiswa       Mahasiswa[]
+}
+
+model ProgramStudi {
+  id_prodi       Int        @id @default(autoincrement())
+  nama_prodi     String
+  kode_prodi     String     @unique
+  jenjang        Jenjang
+  createdAt      DateTime?  @default(now())
+  updatedAt      DateTime?  @updatedAt
+  deletedAt      DateTime?
+
+  // Foreign Key ke Departemen
+  id_departemen  Int
+  departemen     Departemen @relation(fields: [id_departemen], references: [id_departemen])
+ 
+  // Relasi ke ProgramStudi (One prodi → Many Pegawai)
+  pegawai        Pegawai[]
+  mahasiswa      Mahasiswa[]
+}
+
+/// Mapping pembimbing TA per mahasiswa
+model PembimbingMapping {
+  id               Int       @id @default(autoincrement())
+  uuid_mahasiswa   String    @unique
+  pembimbing1_uuid String
+  pembimbing2_uuid String?
+  createdAt        DateTime? @default(now())
+  updatedAt        DateTime? @updatedAt
+  deletedAt        DateTime?
+  mahasiswa        Mahasiswa @relation(fields: [uuid_mahasiswa], references: [uuid])
+}
+
+model SuratKeluar {
+  id             Int             @id @default(autoincrement())
+  nomor_surat    String?         @default("-")
+  lampiran       String?
+  hal            String
+  tanggal_surat  DateTime
+  tujuan_surat   String
+  isi_surat      String
+  tembusan       Json
+  ttd_id         String
+  surat_masuk_id Int?
+  createdAt      DateTime?       @default(now())
+  updatedAt      DateTime?       @updatedAt
+  deletedAt      DateTime?
+  status         Status?
+  tipe_suratId   String?         @default("ak15")
+  Disposisi      Disposisi[]
+  Komentar       Komentar[]
+  Lampiran       Lampiran[]
+  Progress       Progress[]
+  surat_masuk    SuratMahasiswa? @relation(fields: [surat_masuk_id], references: [id])
+  tipe_surat     MasterSurat?    @relation(fields: [tipe_suratId], references: [id])
+  pemberi_ttd    Pegawai         @relation(fields: [ttd_id], references: [nip])
+}
+
+
+/// enum
+enum Status {
+  DISETUJUI
+  DITOLAK
+  ANTREAN
+  REVISI
+  TOLAK
+  TERBIT
+  PENOMORAN
+  MENUNGGU_LAMPIRAN_TANDA_TANGAN
+  MENUNGGU_VERIFIKASI_SUPERVISOR_AKADEMIK
+  PERLU_DIREVISI_SUPERVISOR_AKADEMIK
+  DISETUJUI_SUPERVISOR_AKADEMIK
+  DITOLAK_SUPERVISOR_AKADEMIK
+  MENUNGGU_VERIFIKASI_SUPERVISOR_KEMAHASISWAAN
+  PERLU_DIREVISI_SUPERVISOR_KEMAHASISWAAN
+  DISETUJUI_SUPERVISOR_KEMAHASISWAAN
+  DITOLAK_SUPERVISOR_KEMAHASISWAAN
+  MENUNGGU_VERIFIKASI_SUPERVISOR_SUMBERDAYA
+  PERLU_DIREVISI_SUPERVISOR_SUMBERDAYA
+  DISETUJUI_SUPERVISOR_SUMBERDAYA
+  DITOLAK_SUPERVISOR_SUMBERDAYA
+  MENUNGGU_VERIFIKASI_DEKAN
+  PERLU_DIREVISI_DEKAN
+  DISETUJUI_DEKAN
+  DITOLAK_DEKAN
+  MENUNGGU_VERIFIKASI_WAKIL_DEKAN_1
+  PERLU_DIREVISI_WAKIL_DEKAN_1
+  DISETUJUI_WAKIL_DEKAN_1
+  DITOLAK_WAKIL_DEKAN_1
+  MENUNGGU_VERIFIKASI_WAKIL_DEKAN_2
+  PERLU_DIREVISI_WAKIL_DEKAN_2
+  DISETUJUI_WAKIL_DEKAN_2
+  DITOLAK_WAKIL_DEKAN_2
+  MENUNGGU_VERIFIKASI_MANAJER_TU
+  PERLU_DIREVISI_MANAJER_TU
+  DISETUJUI_MANAJER_TU
+  DITOLAK_MANAJER_TU
+  MENUNGGU_VERIFIKASI_PETUGAS_AKADEMIK
+  PERLU_DIREVISI_PETUGAS_AKADEMIK
+  DISETUJUI_PETUGAS_AKADEMIK
+  DITOLAK_PETUGAS_AKADEMIK
+  MENUNGGU_VERIFIKASI_UPA
+  PERLU_DIREVISI_UPA
+  DISETUJUI_UPA
+  DITOLAK_UPA
+  MENUNGGU_VERIFIKASI_PEMOHON
+  PERLU_DIREVISI_PEMOHON
+  DISETUJUI_PEMOHON
+  DITOLAK_PEMOHON
+  MENUNGGU_VERIFIKASI_PETUGAS_TU
+  PERLU_DIREVISI_PETUGAS_TU
+  DISETUJUI_PETUGAS_TU
+  DITOLAK_PETUGAS_TU
+  SURAT_KELUAR_MENUNGGU_VERIFIKASI_SUPERVISOR_AKADEMIK
+  SURAT_KELUAR_MENUNGGU_VERIFIKASI_SUPERVISOR_KEMAHASISWAAN
+  SURAT_KELUAR_MENUNGGU_VERIFIKASI_SUPERVISOR_SUMBERDAYA
+  SURAT_KELUAR_MENUNGGU_VERIFIKASI_DEKAN
+  SURAT_KELUAR_MENUNGGU_VERIFIKASI_WAKIL_DEKAN_1
+  SURAT_KELUAR_MENUNGGU_VERIFIKASI_WAKIL_DEKAN_2
+  SURAT_KELUAR_MENUNGGU_VERIFIKASI_MANAJER_TU
+  SURAT_KELUAR_MENUNGGU_VERIFIKASI_PETUGAS_AKADEMIK
+  SURAT_KELUAR_MENUNGGU_VERIFIKASI_UPA
+  MENUNGGU_VERIFIKASI_DOSEN_PEMBIMBING
+  PERLU_DIREVISI_DOSEN_PEMBIMBING
+  DISETUJUI_DOSEN_PEMBIMBING
+  DITOLAK_DOSEN_PEMBIMBING
+  MENUNGGU_VERIFIKASI_DOSEN_KOORDINATOR
+  PERLU_DIREVISI_DOSEN_KOORDINATOR
+  DISETUJUI_DOSEN_KOORDINATOR
+  DITOLAK_DOSEN_KOORDINATOR
+  MENUNGGU_VERIFIKASI_KAPRODI
+  PERLU_DIREVISI_KAPRODI
+  DISETUJUI_KAPRODI
+  DITOLAK_KAPRODI
+  MENUNGGU_VERIFIKASI_SEKRETARIS_KADEP
+  PERLU_DIREVISI_SEKRETARIS_KADEP
+  DISETUJUI_SEKRETARIS_KADEP
+  DITOLAK_SEKRETARIS_KADEP
+  MENUNGGU_VERIFIKASI_KADEP
+  PERLU_DIREVISI_KADEP
+  DISETUJUI_KADEP
+  DITOLAK_KADEP
+  MENUNGGU_VERIFIKASI_ADMIN_DEPARTEMEN
+  PERLU_DIREVISI_ADMIN_DEPARTEMEN
+  DISETUJUI_ADMIN_DEPARTEMEN
+  DITOLAK_ADMIN_DEPARTEMEN
+}
+
+enum Jenjang {
+  S1
+  S2
+  S3
+}
+
+// Log pengiriman email
+model EmailLog {
+  id          Int       @id @default(autoincrement())
+  pengajuanId Int?
+  toEmail     String
+  subject     String
+  body        String
+  success     Boolean   @default(false)
+  attempts    Int       @default(1)
+  lastError   String?
+  messageId   String?
+  createdAt   DateTime? @default(now())
+  updatedAt   DateTime? @updatedAt
+}

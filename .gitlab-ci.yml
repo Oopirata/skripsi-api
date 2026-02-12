@@ -1,0 +1,86 @@
+stages:          # List of stages for jobs, and their order of execution
+  - staging
+  - deploy
+
+staging-job-push-file:
+  stage: staging
+  environment: staging
+  before_script:
+    # setup ssh key
+    - mkdir -p ~/.ssh
+    - echo "$SSH_STAGING_PRIVATE_KEY" > ~/.ssh/id_ed25519
+    - chmod 600 ~/.ssh/id_ed25519
+    - ssh-keyscan -H "$SSH_STAGING_HOST" >> ~/.ssh/known_hosts
+    # for db migration
+    - echo "$ENV_STAGING" > .env
+    - source ~/.bashrc
+    - nvm install 22
+    - nvm use 22
+    - node -v
+    - cat .env
+  script:
+    - echo "APPLY MIGRATION"
+    - pwd
+    - yarn install
+    - yarn prisma generate
+    - yarn prisma migrate deploy
+    - echo "BUILD"
+    - |
+      bun build \
+        --compile \
+        --minify-whitespace \
+        --minify-syntax \
+        --target bun \
+        --outfile server \
+        src/index.ts
+    - echo "Push build to SSH host | STAGING"
+    - |
+      rsync -avz --delete \
+       --exclude '.env' \
+       node_modules/@prisma \
+       node_modules/.prisma \
+       ./server "$SSH_STAGING_USER@$SSH_STAGING_HOST:/$SSH_STAGING_USER/e-office-mhs-api-staging/"
+    - |
+      ssh $SSH_STAGING_USER@$SSH_STAGING_HOST "
+        systemctl restart e-office-mhs-api
+      "
+
+staging-job-testing-api:
+  stage: staging
+  environment: staging
+  script:
+    - echo "INIT AUTOMATED TESTING"
+    - echo "NOT IMPLEMENTED"
+    - echo "CURL LOGIN SEBAGAI SUPERADMIN"
+    - echo "HIT API UNTUK RESET TESTING DATA"
+    - echo "HIT API UNTUK POPULATE TESTING DATA"
+    - echo "EXECUTE BRUNO AUTOMATED TEST"
+
+deploy-job:      # This job runs in the deploy stage.
+  stage: deploy  # It only runs when *both* jobs in the test stage complete successfully.
+  when: manual
+  environment: production
+  before_script:
+    # setup ssh key
+    - mkdir -p ~/.ssh
+    - echo "$SSH_DEPLOY_PRIVATE_KEY" > ~/.ssh/id_ed25519
+    - chmod 600 ~/.ssh/id_ed25519
+    - ssh-keyscan -H "$SSH_DEPLOY_HOST" >> ~/.ssh/known_hosts
+  script:
+    - echo "Push files to SSH host | PRODUCTION !!!"
+    - |
+      rsync -avz --delete \
+       --exclude '.env' \
+       --exclude 'bun.lock' \
+       --exclude 'node_modules' \
+       --exclude 'public' \
+       --exclude 'uploads' \
+       --exclude 'package-lock.json' \
+       ./ "$SSH_DEPLOY_USER@$SSH_DEPLOY_HOST:/$SSH_DEPLOY_USER/e-office-mhs-api/"
+    - |
+      ssh $SSH_DEPLOY_USER@$SSH_DEPLOY_HOST "
+        cd /$SSH_DEPLOY_USER/e-office-mhs-api;
+        npm install --production;
+        npx prisma migrate deploy;
+        systemctl restart e-office-mhs-api;
+      "
