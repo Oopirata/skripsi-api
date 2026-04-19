@@ -12,7 +12,7 @@ import db from "../../database/db";
 import { KomentarController } from "../../../domain/persuratan/controllers/komentar-controller";
 import { KomentarService } from "../../../domain/persuratan/services/komentar-service";
 import { ProgressController } from "../../../domain/persuratan/controllers/progress-controller";
-import { ProgressService } from "../../../domain/persuratan/services/progress.service";
+import { ProgressService } from "../../../domain/persuratan/services/progress-service";
 import { PengajuanController } from "../../../domain/persuratan/controllers/pengajuan-surat-controller";
 import { PengajuanService } from "../../../domain/persuratan/services/pengajuan-surat-service";
 import { jwt } from "@elysiajs/jwt";
@@ -40,7 +40,7 @@ import { MinioService } from "../../../domain/persuratan/services/minio-service"
 
 class MasterSuratRoutes {
   private masterSuratController!: MasterSuratController;
-  constructor(private app: Elysia) { }
+  constructor(private app: Elysia) {}
 
   public initializeRoutes() {
     const masterSuratService = new MasterSuratService(db);
@@ -58,7 +58,7 @@ class MasterSuratRoutes {
         .get("/:id/template", this.getTemplate)
         .post("/", this.createMasterSurat)
         .patch("/:id", this.updateSurat)
-        .delete("/:id", this.deleteMasterSurat)
+        .delete("/:id", this.deleteMasterSurat),
     );
   }
 
@@ -74,7 +74,7 @@ class MasterSuratRoutes {
     this.masterSuratController.updateSurat(
       id,
       body as { namaSurat: string },
-      set
+      set,
     );
   private deleteMasterSurat = ({ params: { id }, set }) =>
     this.masterSuratController.deleteMasterSurat(id, set);
@@ -116,13 +116,13 @@ class PengajuanRoutes {
       petugasService,
       disposisiService,
       pembimbingMappingService,
-      suratKeluarService
+      suratKeluarService,
     );
     this.disposisiController = new DisposisiController(
       disposisiService,
       petugasService,
       pengajuanService,
-      progressService
+      progressService,
     );
     this.suratKeluarController = new SuratKeluarController(
       suratKeluarService,
@@ -133,12 +133,12 @@ class PengajuanRoutes {
       lampiranService,
       documentService,
       // s3Service
-      minioService
+      minioService,
     );
     this.lampiranController = new LampiranController(
       lampiranService,
       progressService,
-      pengajuanService
+      pengajuanService,
     );
     this.documentController = new DocumentController(documentService);
     this.mappingController = new MappingController(pembimbingMappingService);
@@ -171,63 +171,68 @@ class PengajuanRoutes {
           const user = await authorize();
           return { user };
         })
-        .post("/lampiran/upload", ({ body, set }) => // tested
-          this.pengajuanController.uploadLampiran(body, set), {
+        .post(
+          "/lampiran/upload",
+          (
+            { body, set }, // tested
+          ) => this.pengajuanController.uploadLampiran(body, set),
+          {
             body: t.Object({
-              file: t.File({ format: '*' }),
-            })
-          }
+              file: t.File({ format: "*" }),
+            }),
+          },
         )
-        .patch("/ttd/upload/:uuid", ({ params: {uuid}, body, set }) =>
+        .patch("/ttd/upload/:uuid", ({ params: { uuid }, body, set }) =>
           this.pengajuanController.uploadTtdPegawai(
             String(uuid),
             body as { file: File },
-            set
-          )
+            set,
+          ),
         )
         .get("/:pengajuanId", ({ params: { pengajuanId }, set }) =>
           this.pengajuanController.getPengajuanSuratByPengajuanId(
             parseInt(pengajuanId),
-            set
-          )
+            set,
+          ),
         )
-        .get("/tracking/:pengajuanId", ({ params: { pengajuanId }, set}) =>
+        .get("/tracking/:pengajuanId", ({ params: { pengajuanId }, set }) =>
           this.pengajuanController.getPengajuanSuratByPengajuanIdHash(
             String(pengajuanId),
-            set
-          )
+            set,
+          ),
         )
         .get("/", ({ query, set }) =>
-          this.pengajuanController.getAllPengajuanSurat(query, set)
+          this.pengajuanController.getAllPengajuanSurat(query, set),
         )
         .post("/byuuid", ({ user, body, query, set }) =>
           this.pengajuanController.getAllPengajuanSuratByUUIDVerificator(
             user.uuid,
             body as { role: number },
             query,
-            set
-          )
+            set,
+          ),
         )
         .get("/pemohon/:nim", ({ params: { nim }, query, set }) =>
           this.pengajuanController.getAllPengajuanSuratByPemohonId(
-            nim, 
-            query, 
-            set)
+            nim,
+            query,
+            set,
+          ),
         )
         .post("/role", ({ body, query, set }) =>
           this.pengajuanController.getAllPengajuanSuratByRole(
             body as { role: number },
             query,
-            set
-          )
+            set,
+          ),
         )
         .post("/history/role", ({ user, body, query, set }) =>
           this.pengajuanController.getAllHistorySuratByRole(
             user.uuid,
             body as { role: number },
             query,
-            set
-          )
+            set,
+          ),
         )
         .post("/verify-batch", ({ body, set }) =>
           this.pengajuanController.verifyBatch(
@@ -237,15 +242,10 @@ class PengajuanRoutes {
               idPengajuan: number[];
               keterangan?: string;
             },
-            set
-          )
+            set,
+          ),
         )
-        .post("/", ({
-          user,
-          body,
-          set,
-          authorize
-        }) => 
+        .post("/", ({ user, body, set, authorize }) =>
           this.pengajuanController.createPengajuanSurat(
             user.uuid,
             body as {
@@ -253,133 +253,144 @@ class PengajuanRoutes {
               information: string;
               daftarLampiran: string;
             },
-            set
-          )
+            set,
+          ),
         )
-        .patch("/:pengajuanId", ({
-          user,
-          params: { pengajuanId },
-          body,
-          set
-        }) =>
-          this.pengajuanController.updatePengajuanSurat(
-            user.uuid,
-            parseInt(pengajuanId),
-            body as {
-              tipe_suratId: string;
-              information: string;
-              daftarLampiran: string;
-            },
-            set
-          )
+        .patch(
+          "/:pengajuanId",
+          ({ user, params: { pengajuanId }, body, set }) =>
+            this.pengajuanController.updatePengajuanSurat(
+              user.uuid,
+              parseInt(pengajuanId),
+              body as {
+                tipe_suratId: string;
+                information: string;
+                daftarLampiran: string;
+              },
+              set,
+            ),
         )
-        .patch("/:pengajuanId/changeStatus", ({
-          params: { pengajuanId },
-          body,
-          set,
-        }) =>
-          this.pengajuanController.changeStatusPengajuanSurat(
-            parseInt(pengajuanId),
-            body as {
-              status: Status;
-              role: number;
-              keterangan?: string;
-              roleTujuan?: number;
-              nip?: string;
-            },
-            set
-          )
+        .patch(
+          "/:pengajuanId/changeStatus",
+          ({ params: { pengajuanId }, body, set }) =>
+            this.pengajuanController.changeStatusPengajuanSurat(
+              parseInt(pengajuanId),
+              body as {
+                status: Status;
+                role: number;
+                keterangan?: string;
+                roleTujuan?: number;
+                nip?: string;
+              },
+              set,
+            ),
         )
-        .patch("/:pengajuanId/giveNoSurat", ({ params: { pengajuanId }, body, set }) =>
-          this.pengajuanController.giveNomorSurat(
-            parseInt(pengajuanId),
-            body as { nomorSurat: string },
-            set
-          )
+        .patch(
+          "/:pengajuanId/giveNoSurat",
+          ({ params: { pengajuanId }, body, set }) =>
+            this.pengajuanController.giveNomorSurat(
+              parseInt(pengajuanId),
+              body as { nomorSurat: string },
+              set,
+            ),
         )
-        .patch("/:pengajuanId/changeInformation", ({ params: { pengajuanId }, body, set }) =>
-          this.pengajuanController.changeInformation(
-            parseInt(pengajuanId),
-            body,
-            set
-          )
+        .patch(
+          "/:pengajuanId/changeInformation",
+          ({ params: { pengajuanId }, body, set }) =>
+            this.pengajuanController.changeInformation(
+              parseInt(pengajuanId),
+              body,
+              set,
+            ),
         )
-        .patch("/:pengajuanId/changeStateSurat", ({ params: { pengajuanId }, body, set }) =>
-          this.pengajuanController.changeStateSurat(
-            parseInt(pengajuanId),
-            body as {
-              state_surat: string;
-            },
-            set
-          )
+        .patch(
+          "/:pengajuanId/changeStateSurat",
+          ({ params: { pengajuanId }, body, set }) =>
+            this.pengajuanController.changeStateSurat(
+              parseInt(pengajuanId),
+              body as {
+                state_surat: string;
+              },
+              set,
+            ),
         )
-        .patch("/:pengajuanId/approvePengajuan", ({ params: { pengajuanId }, body, set }) =>
-          this.pengajuanController.approvePengajuan(
-            parseInt(pengajuanId),
-            body as {
-              tipe_surat: string;
-            },
-            set
-          )
+        .patch(
+          "/:pengajuanId/approvePengajuan",
+          ({ params: { pengajuanId }, body, set }) =>
+            this.pengajuanController.approvePengajuan(
+              parseInt(pengajuanId),
+              body as {
+                tipe_surat: string;
+              },
+              set,
+            ),
         )
         .get("/:pengajuanId/komentar", ({ params: { pengajuanId }, set }) =>
           this.komentarController.getAllCommentByPengajuanId(
             parseInt(pengajuanId),
-            set
-          )
+            set,
+          ),
         )
-        .post("/:pengajuanId/komentar", ({ params: { pengajuanId }, body, set }) =>
-          this.komentarController.createComment(
-            parseInt(pengajuanId),
-            body as { komentator: string; komentar: string; type: string },
-            set
-          )
+        .post(
+          "/:pengajuanId/komentar",
+          ({ params: { pengajuanId }, body, set }) =>
+            this.komentarController.createComment(
+              parseInt(pengajuanId),
+              body as { komentator: string; komentar: string; type: string },
+              set,
+            ),
         )
         .get("/:pengajuanId/progress", ({ params: { pengajuanId }, set }) =>
           this.progressController.getAllProgresstByPengajuanId(
             parseInt(pengajuanId),
-            set
-          )
+            set,
+          ),
         )
-        .post("/:pengajuanId/progress", ({ params: { pengajuanId }, body, set }) =>
-          this.progressController.createProgress(
-            parseInt(pengajuanId),
-            body as { role: number; status: Status },
-            set
-          )
+        .post(
+          "/:pengajuanId/progress",
+          ({ params: { pengajuanId }, body, set }) =>
+            this.progressController.createProgress(
+              parseInt(pengajuanId),
+              body as { role: number; status: Status },
+              set,
+            ),
         )
         .get("/dasbor/:roleId", ({ user, params: { roleId }, set }) =>
           this.pengajuanController.getDashboardInformation(
             user.uuid,
             parseInt(roleId),
-            set
-          )
+            set,
+          ),
         )
         .get("/dasbor/surat-keluar/:roleId", ({ params: { roleId }, set }) =>
           this.suratKeluarController.getDashboardInformation(
             parseInt(roleId),
-            set
-          )
+            set,
+          ),
         )
-        .post("/:pengajuanId/disposisi", ({ params: { pengajuanId }, body, set }) =>
-          this.disposisiController.createDisposisi(
-            parseInt(pengajuanId),
-            body as { uuids: string[]; keterangan: string },
-            set
-          )
+        .post(
+          "/:pengajuanId/disposisi",
+          ({ params: { pengajuanId }, body, set }) =>
+            this.disposisiController.createDisposisi(
+              parseInt(pengajuanId),
+              body as { uuids: string[]; keterangan: string },
+              set,
+            ),
         )
         // mapping pembimbing TA
-        .get("/mapping/:uuid_mahasiswa", ({ params: { uuid_mahasiswa }, set }) =>
-          this.mappingController.getByMahasiswaUuid(uuid_mahasiswa, set)
+        .get(
+          "/mapping/:uuid_mahasiswa",
+          ({ params: { uuid_mahasiswa }, set }) =>
+            this.mappingController.getByMahasiswaUuid(uuid_mahasiswa, set),
         )
         .get("/mapping/dasbor/prodi", ({ user, set }) =>
-          this.mappingController.getDashboardByKoordinator(user.uuid, set)
+          this.mappingController.getDashboardByKoordinator(user.uuid, set),
         )
         .get("/mapping/template", ({ set }) =>
-          this.mappingController.downloadTemplate(set)
+          this.mappingController.downloadTemplate(set),
         )
         .get("/mapping/export", ({ user, set }) =>
-          this.mappingController.exportByProdi(user.uuid, set)
+          this.mappingController.exportByProdi(user.uuid, set),
         )
         .post(
           "/mapping/import",
@@ -387,13 +398,13 @@ class PengajuanRoutes {
             this.mappingController.importFromExcel(
               user.uuid,
               body as { file: File },
-              set
+              set,
             ),
           {
             body: t.Object({
               file: t.File({ format: "*" }),
             }),
-          }
+          },
         )
         .post("/mapping", ({ body, set }) =>
           this.mappingController.upsert(
@@ -402,114 +413,128 @@ class PengajuanRoutes {
               pembimbing1_uuid: string;
               pembimbing2_uuid?: string | null;
             },
-            set
-          )
-        )
-        .put("/mapping/:uuid_mahasiswa", ({ params: { uuid_mahasiswa }, body, user, set }) =>
-          this.mappingController.update(
-            uuid_mahasiswa,
-            body as {
-              pembimbing1_uuid: string;
-              pembimbing2_uuid?: string | null;
-            },
             set,
-            user?.uuid
-          )
+          ),
         )
-        .delete("/mapping/:uuid_mahasiswa", ({ params: { uuid_mahasiswa }, set }) =>
-          this.mappingController.delete(uuid_mahasiswa, set)
+        .put(
+          "/mapping/:uuid_mahasiswa",
+          ({ params: { uuid_mahasiswa }, body, user, set }) =>
+            this.mappingController.update(
+              uuid_mahasiswa,
+              body as {
+                pembimbing1_uuid: string;
+                pembimbing2_uuid?: string | null;
+              },
+              set,
+              user?.uuid,
+            ),
+        )
+        .delete(
+          "/mapping/:uuid_mahasiswa",
+          ({ params: { uuid_mahasiswa }, set }) =>
+            this.mappingController.delete(uuid_mahasiswa, set),
         )
         .get("/disposisi/nip/:nip", ({ params: { nip }, set }) =>
-          this.disposisiController.getDisposisiByPegawaiNIP(nip, set)
+          this.disposisiController.getDisposisiByPegawaiNIP(nip, set),
         )
         .get("/:pengajuanId/disposisi", ({ params: { suratId }, set }) =>
-          this.disposisiController.getDisposisiBySuratMahasiswa(suratId, set)
+          this.disposisiController.getDisposisiBySuratMahasiswa(suratId, set),
         )
         .get("/disposisi/:id", ({ params: { id }, set }) =>
-          this.disposisiController.getDisposisiByIdDisposisi(parseInt(id), set)
+          this.disposisiController.getDisposisiByIdDisposisi(parseInt(id), set),
         )
         .get("/surat-keluar", ({ query, set }) =>
-          this.suratKeluarController.getAllSuratKeluar(query, set)
+          this.suratKeluarController.getAllSuratKeluar(query, set),
         )
         .post("/surat-keluar", ({ body, set }) =>
-          this.suratKeluarController.createSuratKeluar(body, set)
+          this.suratKeluarController.createSuratKeluar(body, set),
         )
         .post("/surat-keluar/role", ({ body, query, set }) =>
           this.suratKeluarController.getAllSuratKeluarByRole(
             body as { role: number },
             query,
-            set
-          )
+            set,
+          ),
         )
         .post("/surat-keluar/history/role", ({ body, query, set }) =>
           this.suratKeluarController.getAllHistorySuratByRole(
             body as { role: number },
             query,
-            set
-          )
+            set,
+          ),
         )
         .get("/surat-keluar/:id", ({ params: { id }, set }) =>
-          this.suratKeluarController.getSuratKeluarByid(parseInt(id), set)
+          this.suratKeluarController.getSuratKeluarByid(parseInt(id), set),
         )
-        .patch("/surat-keluar/:id/changeStatus", ({ params: { id }, body, set }) =>
-          this.suratKeluarController.changeStatusPengajuanSurat(
-            parseInt(id),
-            body as {
-              status: Status;
-              role: number;
-              keterangan?: string;
-              roleTujuan?: number;
-              listLampiran?: string;
-              isDocx?: boolean;
-            },
-            set
-          )
+        .patch(
+          "/surat-keluar/:id/changeStatus",
+          ({ params: { id }, body, set }) =>
+            this.suratKeluarController.changeStatusPengajuanSurat(
+              parseInt(id),
+              body as {
+                status: Status;
+                role: number;
+                keterangan?: string;
+                roleTujuan?: number;
+                listLampiran?: string;
+                isDocx?: boolean;
+              },
+              set,
+            ),
         )
-        .patch("/surat-keluar/:id/giveNoSurat", ({ params: { id }, body, set }) =>
-          this.suratKeluarController.giveNomorSurat(
-            parseInt(id),
-            body as { nomorSurat: string; keterangan?: string; isDocx?: boolean },
-            set
-          )
+        .patch(
+          "/surat-keluar/:id/giveNoSurat",
+          ({ params: { id }, body, set }) =>
+            this.suratKeluarController.giveNomorSurat(
+              parseInt(id),
+              body as {
+                nomorSurat: string;
+                keterangan?: string;
+                isDocx?: boolean;
+              },
+              set,
+            ),
         )
-        .patch("/surat-keluar/:id/change-isi-surat", ({ params: { id }, body, set }) =>
-          this.suratKeluarController.changeIsiSuratKeluar(
-            parseInt(id),
-            body as any,
-            set
-          )
+        .patch(
+          "/surat-keluar/:id/change-isi-surat",
+          ({ params: { id }, body, set }) =>
+            this.suratKeluarController.changeIsiSuratKeluar(
+              parseInt(id),
+              body as any,
+              set,
+            ),
         )
         .delete("/surat-keluar/:id", ({ params: { id }, set }) =>
-          this.suratKeluarController.deleteSuratKeluar(parseInt(id), set)
+          this.suratKeluarController.deleteSuratKeluar(parseInt(id), set),
         )
         .post("/surat-masuk/:id/lampiran", ({ params: { id }, body, set }) =>
           this.lampiranController.createLampiranSuratMasuk(
             parseInt(id),
             body as { link_lampiran: string },
-            set
-          )
+            set,
+          ),
         )
         .get("/dashbor/jumlah-surat", ({ set }) =>
-          this.suratKeluarController.getAllCountSuratMasukSuratKeluar(set)
+          this.suratKeluarController.getAllCountSuratMasukSuratKeluar(set),
         )
         .get(
           "/surat-keluar/:id/extract-docx",
           this.suratKeluarController.extractDocxData.bind(
-            this.suratKeluarController
-          )
+            this.suratKeluarController,
+          ),
         )
-        .patch("/:pengajuanId/override", this.overrideApproval)
+        .patch("/:pengajuanId/override", this.overrideApproval),
     );
     this.app.group(
       "/document",
       (app) =>
         app
           .post("/convert-to-pdf", ({ request, set }) =>
-            this.documentController.convertToPdf(request, set)
+            this.documentController.convertToPdf(request, set),
           )
           .post("/add-digital-signature", ({ request, set }) =>
-            this.documentController.addDigitalSignature(request, set)
-          )
+            this.documentController.addDigitalSignature(request, set),
+          ),
       // .post('/upload-processed', this.uploadProcessedDocument)
       // .get('/download/:fileId', this.downloadFile)
     );
@@ -519,8 +544,12 @@ class PengajuanRoutes {
     (this.pengajuanController as any).overrideApproval(
       user,
       parseInt(pengajuanId),
-      body as { targetRole: number; action: "APPROVE" | "REJECT"; reason: string },
-      set
+      body as {
+        targetRole: number;
+        action: "APPROVE" | "REJECT";
+        reason: string;
+      },
+      set,
     );
 
   private getDashboardInformation = ({ user, params: { roleId }, set }) => {
@@ -532,7 +561,7 @@ class PengajuanRoutes {
     return this.this.pengajuanController.getDashboardInformation(
       user.uuid,
       parseInt(roleId),
-      set
+      set,
     );
   };
 
@@ -561,7 +590,7 @@ class RoleRoutes {
         .get("/all", this.getAllRoles)
         .get("/petugas", this.getPegawaiByuuid)
         .get("/pegawai/:roleId", this.getPetugasByRole)
-        .get("/mahasiswa", this.getMahasiswaByuuid)
+        .get("/mahasiswa", this.getMahasiswaByuuid),
     );
   }
 
@@ -599,7 +628,7 @@ class MonitoringRoutes {
       lampiranService,
       petugasService,
       disposisiService,
-      pembimbingMappingService
+      pembimbingMappingService,
     );
   }
 
@@ -615,7 +644,7 @@ class MonitoringRoutes {
             requireRole(["pegawai ukt", "superadmin"]),
         })
         .get("/pengajuan", this.getAllMonitoring)
-        .get("/pengajuan/:pengajuanId", this.getDetailMonitoring)
+        .get("/pengajuan/:pengajuanId", this.getDetailMonitoring),
     );
   }
 
@@ -659,7 +688,10 @@ class MonitoringRoutes {
       }
     }
 
-    return this.this.pengajuanController.getPengajuanSuratByPengajuanId(id, set);
+    return this.this.pengajuanController.getPengajuanSuratByPengajuanId(
+      id,
+      set,
+    );
   };
 }
 
@@ -694,8 +726,8 @@ class ArsipSuratRoutesClass {
         })
         .get(
           "/",
-          this.handleGetAllArsip // Langsung referensi ke method
-        )
+          this.handleGetAllArsip, // Langsung referensi ke method
+        ),
     );
   }
 
@@ -721,7 +753,7 @@ class SignatureRoutes {
             try {
               const user = await authorize();
               const hasAllowedRole = user.role.some((role: string) =>
-                allowedRoles.includes(role)
+                allowedRoles.includes(role),
               );
               if (!hasAllowedRole) {
                 throw new Error("Forbidden: Insufficient permissions");
@@ -866,8 +898,8 @@ class SignatureRoutes {
                   "Cleanup file signatures yang tidak terpakai (Admin only)",
                 tags: ["Signatures", "Admin", "Maintenance"],
               },
-            })
-        )
+            }),
+        ),
     );
   }
 
@@ -948,7 +980,7 @@ class RouterPersuratan {
           try {
             const user = await authorize();
             const hasAllowedRole = user.role.some((role) =>
-              allowedRoles.includes(role)
+              allowedRoles.includes(role),
             );
 
             // Check if the user's role is in the allowedRoles array

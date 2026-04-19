@@ -104,7 +104,11 @@ export class SuratKeluarService {
           where: { deletedAt: null },
         },
         pemberi_ttd: true,
-        surat_masuk: true,
+        surat_masuk: {
+          include: {
+            lampirans: true,
+          },
+        },
       },
     });
   }
@@ -112,7 +116,7 @@ export class SuratKeluarService {
   public async getByStatus(
     status: Status[] = ["DISETUJUI"],
     limit: number,
-    offset: number
+    offset: number,
   ) {
     const where: any = {
       status: {
@@ -229,10 +233,10 @@ export class SuratKeluarService {
         const sortedLampiran = lampiranArray.sort(
           (a, b) =>
             new Date(b.createdAt ?? 0).getTime() -
-            new Date(a.createdAt ?? 0).getTime()
+            new Date(a.createdAt ?? 0).getTime(),
         );
         const docxLampiran = sortedLampiran.find((lampiran) =>
-          lampiran.link_lampiran.toLowerCase().endsWith(".docx")
+          lampiran.link_lampiran.toLowerCase().endsWith(".docx"),
         );
         docxFilePath = docxLampiran?.link_lampiran;
       }
@@ -250,7 +254,7 @@ export class SuratKeluarService {
                   extension: l.link_lampiran.split(".").pop(),
                 })) || [],
             },
-          }
+          },
         );
       }
 
@@ -284,7 +288,7 @@ export class SuratKeluarService {
 
       console.log(
         "Text extraction successful, length:",
-        extractedData.value.length
+        extractedData.value.length,
       );
 
       const rawText = extractedData.value;
@@ -307,7 +311,7 @@ export class SuratKeluarService {
       return createResponse(
         200,
         "DOCX data extracted successfully",
-        parsedData
+        parsedData,
       );
     } catch (err: any) {
       console.error("Error in extractDocxData service:", err);
@@ -421,21 +425,27 @@ export class SuratKeluarService {
     });
 
     // Lakukan pengelompokan berdasarkan tipe_surat
-    const groupedData = groupByLetter.reduce((acc, item) => {
-      const key = item.tipe_surat?.id;
-      if (!key) {
-        return acc; // Skip if key is undefined
-      }
-      if (!acc[key]) {
-        acc[key] = {
-          tipe_surat: key,
-          nama_surat: item.tipe_surat?.nama_surat || "Unknown", // Use optional chaining
-          jumlah: 0,
-        };
-      }
-      acc[key].jumlah += 1;
-      return acc;
-    }, {} as Record<string, { tipe_surat: string; nama_surat: string; jumlah: number }>);
+    const groupedData = groupByLetter.reduce(
+      (acc, item) => {
+        const key = item.tipe_surat?.id;
+        if (!key) {
+          return acc; // Skip if key is undefined
+        }
+        if (!acc[key]) {
+          acc[key] = {
+            tipe_surat: key,
+            nama_surat: item.tipe_surat?.nama_surat || "Unknown", // Use optional chaining
+            jumlah: 0,
+          };
+        }
+        acc[key].jumlah += 1;
+        return acc;
+      },
+      {} as Record<
+        string,
+        { tipe_surat: string; nama_surat: string; jumlah: number }
+      >,
+    );
 
     return Object.values(groupedData);
   }
@@ -444,7 +454,7 @@ export class SuratKeluarService {
     status: Status[] = ["DISETUJUI"],
     role: number,
     limit: number,
-    offset: number
+    offset: number,
   ) {
     const where: any = {
       status: {
@@ -510,7 +520,7 @@ export class SuratKeluarService {
       ttd_id?: string;
       surat_masuk_?: number;
       status?: Status;
-    }
+    },
   ): Promise<SuratKeluar> {
     // Convert array fields to proper format for database
     const formattedData = {
@@ -530,7 +540,7 @@ export class SuratKeluarService {
 
   async changeNomorSurat(
     id: number,
-    nomor_surat: string
+    nomor_surat: string,
   ): Promise<SuratKeluar> {
     return this.db.suratKeluar.update({
       where: { id },
